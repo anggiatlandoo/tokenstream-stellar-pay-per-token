@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokenStream | Pay Per Token on Stellar</title>
+<meta name="description" content="Streaming micropayments for AI inference on Stellar. Escrow once, pay per generated token, unused balance refunded on settle.">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem('tokenstream-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<header class="nav">
+  <div class="brand"><span class="mark">◉</span> TokenStream</div>
+  <button id="theme" aria-label="Toggle light and dark theme">☾</button>
+</header>
+<main>
+  <section class="hero">
+    <p class="eyebrow">Stellar · Soroban · Testnet</p>
+    <h1>Pay for the tokens generated. Nothing else.</h1>
+    <p class="sub">AI inference billed per token through a Stellar payment channel. Escrow a deposit once, stream tokens, settle exactly what was generated, and get the unused remainder refunded in the same transaction.</p>
+    <p class="nowallet">No wallet connection needed to view this demo · Simulated inference stream · Real on-chain channel on testnet</p>
+  </section>
+
+  <section class="card" aria-label="Live metering demo">
+    <div class="row spread"><h2>Live metering demo</h2><span id="state" class="badge">channel open</span></div>
+    <div class="grid">
+      <div><span class="label">Deposit escrowed</span><strong id="deposit">1.0000000 XLM</strong></div>
+      <div><span class="label">Price per token</span><strong>0.0001000 XLM</strong></div>
+      <div><span class="label">Tokens generated</span><strong id="tokens">0</strong></div>
+      <div><span class="label">Cost so far</span><strong id="cost">0.0000000 XLM</strong></div>
+      <div><span class="label">Refundable if settled now</span><strong id="refundable" class="green">1.0000000 XLM</strong></div>
+      <div><span class="label">Provider earns</span><strong id="earned">0.0000000 XLM</strong></div>
+    </div>
+    <div class="bar"><div id="fill"></div></div>
+    <p id="stream" class="stream" aria-live="polite">Press start. Tokens will stream and the balance will tick down per token, exactly as the contract meters them.</p>
+    <div class="actions">
+      <button id="start" class="primary">Start stream</button>
+      <button id="settle" disabled>Settle now</button>
+      <button id="reset">Reset</button>
+    </div>
+    <p class="note">Demo mirrors the real testnet run below: 1 XLM deposit, 0.0001 XLM per token, 1,000 tokens metered, 0.1 XLM paid to provider, 0.9 XLM refunded.</p>
+  </section>
+
+  <section class="card">
+    <h2>Results first</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Step</th><th>Amount</th><th>Proof</th></tr>
+      <tr><td>Channel opened, deposit escrowed</td><td>1.0000000 XLM</td><td><a id="tx-open" href="#" target="_blank" rel="noopener">transaction</a></td></tr>
+      <tr><td>Tokens metered (cumulative)</td><td>1,000 tokens</td><td><a id="tx-meter" href="#" target="_blank" rel="noopener">transaction</a></td></tr>
+      <tr><td>Settled: provider paid</td><td>0.1000000 XLM</td><td rowspan="2"><a id="tx-settle" href="#" target="_blank" rel="noopener">transaction</a></td></tr>
+      <tr><td>Settled: payer refunded</td><td>0.9000000 XLM</td></tr>
+    </table></div>
+    <p class="note">Contract (Stellar testnet): <a id="contract" href="#" target="_blank" rel="noopener"><code id="contract-id">deploying…</code></a></p>
+  </section>
+
+  <section class="card">
+    <h2>How it works</h2>
+    <ol>
+      <li><strong>Open</strong> — payer escrows a deposit in the Soroban contract at an agreed price per token.</li>
+      <li><strong>Meter</strong> — as inference streams, cumulative token counts are recorded on-chain. Counts must strictly increase and can never exceed the deposit.</li>
+      <li><strong>Settle</strong> — provider receives tokens × price; the unused remainder returns to the payer atomically.</li>
+      <li><strong>Refund</strong> — a channel with no tokens metered refunds in full.</li>
+    </ol>
+    <p class="note">Honest limits: this is a testnet demonstration. The inference stream on this page is simulated; the escrow, metering, settlement, and refund are real contract calls. Production use would add signed off-chain meter updates between on-chain checkpoints.</p>
+  </section>
+</main>
+<footer>TokenStream · Built for Stellar Hacks: Full Orbit · MIT · Not financial advice</footer>
+<script src="demo-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
