@@ -1,8 +1,8 @@
-# TokenStream — Pay Per Token on Stellar
+# ToPayXLM — Pay Per Token on Stellar
 
 **1,000 tokens metered, 0.1 XLM paid, 0.9 XLM refunded — streaming micropayments for AI inference on Stellar.**
 
-AI inference is sold in subscriptions and expiring credit packs. TokenStream bills it the way it is actually produced: per generated token. A payer escrows a deposit in a Soroban payment-channel contract at an agreed price per token. As tokens stream, cumulative counts are metered on-chain. On settle, the provider is paid exactly `tokens × price` and the unused remainder is refunded to the payer in the same transaction.
+AI inference is sold in subscriptions and expiring credit packs. ToPayXLM bills it the way it is actually produced: per generated token. A payer escrows a deposit in a Soroban payment-channel contract at an agreed price per token. As tokens stream, cumulative counts are metered on-chain. On settle, the provider is paid exactly `tokens × price` and the unused remainder is refunded to the payer in the same transaction.
 
 ## Results first
 
@@ -19,7 +19,7 @@ Real run on Stellar testnet, read back and verified:
 - Price: 1,000 stroops (0.0001 XLM) per token · Deposit: 10,000,000 stroops (1 XLM)
 - Full record: [`demo.json`](demo.json)
 
-![TokenStream](panels/panel-1-hero.gif)
+![ToPayXLM](panels/panel-1-hero.gif)
 ![Token flow](panels/panel-4-flow.gif)
 ![How it works](panels/panel-2-how.gif)
 ![Anchored on-chain](panels/panel-3-proof.gif)
