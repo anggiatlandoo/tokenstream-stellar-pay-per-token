@@ -19,9 +19,10 @@ Real run on Stellar testnet, read back and verified:
 - Price: 1,000 stroops (0.0001 XLM) per token · Deposit: 10,000,000 stroops (1 XLM)
 - Full record: [`demo.json`](demo.json)
 
-![Numbers](panels/panel-1-numbers.gif)
+![TokenStream](panels/panel-1-hero.gif)
+![Token flow](panels/panel-4-flow.gif)
 ![How it works](panels/panel-2-how.gif)
-![On-chain](panels/panel-3-onchain.gif)
+![Anchored on-chain](panels/panel-3-proof.gif)
 
 ## Try it in 30 seconds
 
