@@ -1,0 +1,15 @@
+window.TOKENSTREAM_DEMO = {
+  "contractId": "CBGYMJWX3SUI7YVRQPGKXIW4JFNO4H6UNXZUXILCPAAMLPZTGIO2TBY2",
+  "channelId": "0",
+  "payer": "GDOQDQXV6UZ6S2V3LIOQNIBYACCJLWXF3NGVOITTSUHHQJ6T5LRN7L6G",
+  "provider": "GDIZWY3XM6ETUZSFVMZ55BKQTTDAJT3K57M2NWUVJVWEZJ5KVMTPFVAW",
+  "depositStroops": "10000000",
+  "pricePerTokenStroops": "1000",
+  "tokensMetered": 1000,
+  "paidStroops": "1000000",
+  "refundedStroops": "9000000",
+  "createTx": "371c871afe2e4cdfa317d496c5edabe051233ae1b1a0acf27c5c8dd3359df9c6",
+  "openTx": "b6af6c4fd087d0d74d9cc8d214d7148f1d6adb858a3deb0854a3c436b9f04153",
+  "meterTx": "86a6dc0c9f9f551ac1969916f55d66e4525592c3e458d394b4bebae94176d015",
+  "settleTx": "19880a73dff875d8e8dc3c630bc41231cec83aea760ff2c4ff3577358e2129f4"
+};
