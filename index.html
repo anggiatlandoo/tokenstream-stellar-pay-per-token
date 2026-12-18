@@ -1,71 +1,921 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TokenStream | Pay Per Token on Stellar</title>
-<meta name="description" content="Streaming micropayments for AI inference on Stellar. Escrow once, pay per generated token, unused balance refunded on settle.">
-<link rel="stylesheet" href="style.css">
-<script>try{var t=localStorage.getItem('tokenstream-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToPayXLM | Pay-Per-Token AI Metering on Stellar</title>
+  <meta name="description" content="Streaming micropayments for AI inference on Stellar Soroban. Escrow once, pay per generated token, unused balance refunded atomically." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060913;
+      --bg-surface: rgba(17, 24, 39, 0.72);
+      --bg-elevated: rgba(15, 23, 42, 0.85);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.18);
+      --green: #34d399;
+      --green-glow: rgba(52, 211, 153, 0.16);
+      --gold: #fbbf24;
+      --gold-glow: rgba(251, 191, 36, 0.14);
+      --terminal-bg: #030712;
+      --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.92);
+      --bg-elevated: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(2, 132, 199, 0.35);
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --cyan: #0284c7;
+      --cyan-glow: rgba(2, 132, 199, 0.12);
+      --green: #059669;
+      --green-glow: rgba(5, 150, 105, 0.12);
+      --gold: #d97706;
+      --gold-glow: rgba(217, 119, 6, 0.12);
+      --terminal-bg: #0f172a;
+      --shadow: 0 20px 50px -24px rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.18), transparent),
+        radial-gradient(ellipse 60% 40% at 85% 20%, rgba(52, 211, 153, 0.10), transparent),
+        linear-gradient(to right, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--cyan); text-decoration: none; transition: opacity 0.15s; }
+    a:hover { opacity: 0.85; text-decoration: underline; }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Glass Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      display: grid;
+      place-items: center;
+      color: #04121f;
+      font-weight: 900;
+      font-size: 15px;
+      box-shadow: 0 0 20px var(--cyan-glow);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-links a { color: var(--text-secondary); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-ghost {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      text-decoration: none;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 72px 0 48px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--cyan-glow);
+      border: 1px solid var(--border-strong);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .hero h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.04em;
+      max-width: 860px;
+      margin: 0 auto 20px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p.lead {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 680px;
+      margin: 0 auto 30px;
+    }
+
+    .hero-cta {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .hero-meta {
+      font-size: 13px;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 12px 22px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--border-strong);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), #0ea5e9);
+      color: #04121f;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 8px 24px -8px var(--cyan);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 12px 28px -8px var(--cyan);
+    }
+
+    .btn-settle {
+      background: var(--green-glow);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    /* Section */
+    section { padding: 24px 0; }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .section-head h2 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .section-head p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* Glass Card */
+    .glass-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .card-title-group h3 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .card-title-group span {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .state-badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--green-glow);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .state-badge.streaming {
+      background: var(--cyan-glow);
+      color: var(--cyan);
+      border-color: var(--border-strong);
+    }
+
+    .state-badge.settled {
+      background: var(--gold-glow);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .kpi-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .text-cyan { color: var(--cyan); }
+    .text-green { color: var(--green); }
+    .text-gold { color: var(--gold); }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-bottom: 16px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    #fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    /* Terminal */
+    .terminal {
+      background: var(--terminal-bg);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .t-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .t-red { background: #ef4444; }
+    .t-yellow { background: #f59e0b; }
+    .t-green { background: #10b981; }
+
+    #stream {
+      padding: 18px;
+      min-height: 132px;
+      max-height: 180px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .action-hint {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-left: auto;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 540px;
+    }
+
+    th, td {
+      padding: 14px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    th {
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    td.mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+    }
+
+    .contract-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .contract-strip code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    /* Architecture Grid */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .arch-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .arch-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .arch-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .arch-card p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .honest-note {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border-left: 3px solid var(--cyan);
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 56px;
+      padding: 28px 0 40px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .arch-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-links { display: none; }
+      .action-hint { margin-left: 0; width: 100%; }
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .arch-grid { grid-template-columns: 1fr; }
+      .glass-card { padding: 20px; }
+      .hero { padding-top: 48px; }
+    }
+  </style>
 </head>
 <body>
-<header class="nav">
-  <div class="brand"><span class="mark">◉</span> TokenStream</div>
-  <button id="theme" aria-label="Toggle light and dark theme">☾</button>
-</header>
-<main>
-  <section class="hero">
-    <p class="eyebrow">Stellar · Soroban · Testnet</p>
-    <h1>Pay for the tokens generated. Nothing else.</h1>
-    <p class="sub">AI inference billed per token through a Stellar payment channel. Escrow a deposit once, stream tokens, settle exactly what was generated, and get the unused remainder refunded in the same transaction.</p>
-    <p class="nowallet">No wallet connection needed to view this demo · Simulated inference stream · Real on-chain channel on testnet</p>
-  </section>
-
-  <section class="card" aria-label="Live metering demo">
-    <div class="row spread"><h2>Live metering demo</h2><span id="state" class="badge">channel open</span></div>
-    <div class="grid">
-      <div><span class="label">Deposit escrowed</span><strong id="deposit">1.0000000 XLM</strong></div>
-      <div><span class="label">Price per token</span><strong>0.0001000 XLM</strong></div>
-      <div><span class="label">Tokens generated</span><strong id="tokens">0</strong></div>
-      <div><span class="label">Cost so far</span><strong id="cost">0.0000000 XLM</strong></div>
-      <div><span class="label">Refundable if settled now</span><strong id="refundable" class="green">1.0000000 XLM</strong></div>
-      <div><span class="label">Provider earns</span><strong id="earned">0.0000000 XLM</strong></div>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand" style="text-decoration:none;">
+        <span class="brand-icon">◉</span>
+        <span>ToPayXLM</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#demo">Live Demo</a>
+        <a href="#proof">On-Chain Proof</a>
+        <a href="#how">How It Works</a>
+      </nav>
+      <div class="nav-right">
+        <a class="btn-ghost" href="https://github.com/anggiatlandoo/tokenstream-stellar-pay-per-token" target="_blank" rel="noopener">GitHub ↗</a>
+        <button id="theme" class="btn-ghost" aria-label="Toggle theme" title="Toggle Dark/Light Mode">☾</button>
+      </div>
     </div>
-    <div class="bar"><div id="fill"></div></div>
-    <p id="stream" class="stream" aria-live="polite">Press start. Tokens will stream and the balance will tick down per token, exactly as the contract meters them.</p>
-    <div class="actions">
-      <button id="start" class="primary">Start stream</button>
-      <button id="settle" disabled>Settle now</button>
-      <button id="reset">Reset</button>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="status-pill">
+        <span class="pulse-dot"></span>
+        Stellar · Soroban Testnet
+      </div>
+      <h1>Pay for the tokens generated.<br /><span class="gradient-text">Nothing else.</span></h1>
+      <p class="lead">
+        AI inference billed per token through a Stellar Soroban payment channel. Escrow a deposit once, stream tokens in real time, and refund the unused remainder atomically.
+      </p>
+      <div class="hero-cta">
+        <a href="#demo"><button class="btn-primary" type="button">Try Live Metering Demo</button></a>
+        <a href="https://stellar.expert/explorer/testnet/contract/CBGYMJWX3SUI7YVRQPGKXIW4JFNO4H6UNXZUXILCPAAMLPZTGIO2TBY2" target="_blank" rel="noopener">
+          <button type="button">Inspect Soroban Contract ↗</button>
+        </a>
+      </div>
+      <p class="hero-meta">No wallet required for demo · Simulated inference stream · Verified on-chain testnet transactions</p>
+    </section>
+
+    <section id="demo">
+      <div class="glass-card">
+        <div class="card-top">
+          <div class="card-title-group">
+            <h3>Live Metering Demo</h3>
+            <span>Mirrors the exact testnet channel parameters: 1 XLM deposit · 0.0001 XLM/token</span>
+          </div>
+          <span id="state" class="state-badge">channel open</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">Deposit Escrowed</span>
+            <span id="deposit" class="kpi-value">1.0000000 XLM</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Price Per Token</span>
+            <span class="kpi-value">0.0001000 XLM</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Tokens Generated</span>
+            <span id="tokens" class="kpi-value text-cyan">0</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Cost So Far</span>
+            <span id="cost" class="kpi-value">0.0000000 XLM</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Refundable If Settled</span>
+            <span id="refundable" class="kpi-value text-green">1.0000000 XLM</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Provider Earns</span>
+            <span id="earned" class="kpi-value text-gold">0.0000000 XLM</span>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>CHANNEL METER PROGRESS</span>
+            <span id="pct">0% (0 / 1,000 tokens)</span>
+          </div>
+          <div class="progress-track">
+            <div id="fill"></div>
+          </div>
+        </div>
+
+        <div class="terminal">
+          <div class="terminal-bar">
+            <span class="t-dot t-red"></span>
+            <span class="t-dot t-yellow"></span>
+            <span class="t-dot t-green"></span>
+            <span style="margin-left:6px;">soroban-meter-stream — simulated inference</span>
+          </div>
+          <div id="stream" aria-live="polite">Press "Start stream". Tokens will stream and the balance will tick down per token, exactly as the contract meters them.</div>
+        </div>
+
+        <div class="action-bar">
+          <button id="start" class="btn-primary" type="button">Start stream</button>
+          <button id="settle" class="btn-settle" type="button" disabled>Settle now</button>
+          <button id="reset" type="button">Reset</button>
+          <span class="action-hint">1,000 tokens = 0.1 XLM paid · 0.9 XLM refunded</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="proof" style="margin-top: 28px;">
+      <div class="section-head">
+        <div>
+          <h2>Verified On-Chain Proof</h2>
+          <p>Real Soroban contract calls executed on Stellar Testnet.</p>
+        </div>
+      </div>
+
+      <div class="glass-card" style="padding: 20px 24px;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lifecycle Step</th>
+                <th>Recorded Amount</th>
+                <th>Stellar Expert Proof</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Channel opened, deposit escrowed</td>
+                <td class="mono">1.0000000 XLM</td>
+                <td><a href="https://stellar.expert/explorer/testnet/tx/b6af6c4fd087d0d74d9cc8d214d7148f1d6adb858a3deb0854a3c436b9f04153" target="_blank" rel="noopener">View transaction ↗</a></td>
+              </tr>
+              <tr>
+                <td>Tokens metered (cumulative)</td>
+                <td class="mono text-cyan">1,000 tokens</td>
+                <td><a href="https://stellar.expert/explorer/testnet/tx/86a6dc0c9f9f551ac1969916f55d66e4525592c3e458d394b4bebae94176d015" target="_blank" rel="noopener">View transaction ↗</a></td>
+              </tr>
+              <tr>
+                <td>Settled: provider paid</td>
+                <td class="mono text-gold">0.1000000 XLM</td>
+                <td rowspan="2"><a href="https://stellar.expert/explorer/testnet/tx/19880a73dff875d8e8dc3c630bc41231cec83aea760ff2c4ff3577358e2129f4" target="_blank" rel="noopener">View settlement ↗</a></td>
+              </tr>
+              <tr>
+                <td>Settled: payer refunded</td>
+                <td class="mono text-green">0.9000000 XLM</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="contract-strip">
+          <div>
+            <span class="kpi-label" style="margin-bottom:2px;">Contract ID (Stellar Testnet)</span>
+            <a href="https://stellar.expert/explorer/testnet/contract/CBGYMJWX3SUI7YVRQPGKXIW4JFNO4H6UNXZUXILCPAAMLPZTGIO2TBY2" target="_blank" rel="noopener">
+              <code id="contract-id">CBGYMJWX3SUI7YVRQPGKXIW4JFNO4H6UNXZUXILCPAAMLPZTGIO2TBY2</code>
+            </a>
+          </div>
+          <button id="copy-contract" class="btn-ghost" type="button">Copy ID</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" style="margin-top: 28px;">
+      <div class="section-head">
+        <div>
+          <h2>How It Works</h2>
+          <p>Four atomic steps enforced by the Soroban smart contract.</p>
+        </div>
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-card">
+          <span class="arch-num">01 / OPEN</span>
+          <h3>Escrow Deposit</h3>
+          <p>Payer locks a deposit inside the Soroban contract at an agreed price per token.</p>
+        </div>
+        <div class="arch-card">
+          <span class="arch-num">02 / METER</span>
+          <h3>Track Usage</h3>
+          <p>Cumulative token counts are recorded on-chain. Counts strictly increase and never exceed the deposit.</p>
+        </div>
+        <div class="arch-card">
+          <span class="arch-num">03 / SETTLE</span>
+          <h3>Atomic Split</h3>
+          <p>Provider receives tokens × price; unused balance returns to the payer in the same transaction.</p>
+        </div>
+        <div class="arch-card">
+          <span class="arch-num">04 / REFUND</span>
+          <h3>Zero-Use Exit</h3>
+          <p>A channel closed with no tokens metered refunds the entire deposit back in full.</p>
+        </div>
+      </div>
+
+      <div class="honest-note">
+        <strong>Honest limits:</strong> This is a testnet demonstration. The inference stream on this page is simulated; the escrow, metering, settlement, and refund are real contract calls. Production deployments would add signed off-chain meter updates between on-chain checkpoints.
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      ToPayXLM · Built for Stellar Hacks: Full Orbit · MIT License · Not financial advice
     </div>
-    <p class="note">Demo mirrors the real testnet run below: 1 XLM deposit, 0.0001 XLM per token, 1,000 tokens metered, 0.1 XLM paid to provider, 0.9 XLM refunded.</p>
-  </section>
+  </footer>
 
-  <section class="card">
-    <h2>Results first</h2>
-    <div class="tablewrap"><table>
-      <tr><th>Step</th><th>Amount</th><th>Proof</th></tr>
-      <tr><td>Channel opened, deposit escrowed</td><td>1.0000000 XLM</td><td><a id="tx-open" href="#" target="_blank" rel="noopener">transaction</a></td></tr>
-      <tr><td>Tokens metered (cumulative)</td><td>1,000 tokens</td><td><a id="tx-meter" href="#" target="_blank" rel="noopener">transaction</a></td></tr>
-      <tr><td>Settled: provider paid</td><td>0.1000000 XLM</td><td rowspan="2"><a id="tx-settle" href="#" target="_blank" rel="noopener">transaction</a></td></tr>
-      <tr><td>Settled: payer refunded</td><td>0.9000000 XLM</td></tr>
-    </table></div>
-    <p class="note">Contract (Stellar testnet): <a id="contract" href="#" target="_blank" rel="noopener"><code id="contract-id">deploying…</code></a></p>
-  </section>
+  <script>
+    (function () {
+      const DEPOSIT = 1.0;
+      const PRICE_PER_TOKEN = 0.0001;
+      const MAX_DEMO_TOKENS = 1000;
+      const SAMPLE_WORDS = (
+        "Stellar Soroban payment channel active. Metering AI inference tokens in real time: " +
+        "escrow locked once, cumulative counter strictly increasing, atomic settlement ready. " +
+        "Each generated token ticks 0.0001000 XLM from refundable balance to provider earnings. " +
+        "Click Settle now to finalize and refund the unused deposit atomically. "
+      ).split(" ");
 
-  <section class="card">
-    <h2>How it works</h2>
-    <ol>
-      <li><strong>Open</strong> — payer escrows a deposit in the Soroban contract at an agreed price per token.</li>
-      <li><strong>Meter</strong> — as inference streams, cumulative token counts are recorded on-chain. Counts must strictly increase and can never exceed the deposit.</li>
-      <li><strong>Settle</strong> — provider receives tokens × price; the unused remainder returns to the payer atomically.</li>
-      <li><strong>Refund</strong> — a channel with no tokens metered refunds in full.</li>
-    </ol>
-    <p class="note">Honest limits: this is a testnet demonstration. The inference stream on this page is simulated; the escrow, metering, settlement, and refund are real contract calls. Production use would add signed off-chain meter updates between on-chain checkpoints.</p>
-  </section>
-</main>
-<footer>TokenStream · Built for Stellar Hacks: Full Orbit · MIT · Not financial advice</footer>
-<script src="demo-data.js"></script>
-<script src="app.js"></script>
+      let tokens = 0;
+      let wordIdx = 0;
+      let timer = null;
+      let settled = false;
+
+      const elState = document.getElementById("state");
+      const elTokens = document.getElementById("tokens");
+      const elCost = document.getElementById("cost");
+      const elRefundable = document.getElementById("refundable");
+      const elEarned = document.getElementById("earned");
+      const elFill = document.getElementById("fill");
+      const elPct = document.getElementById("pct");
+      const elStream = document.getElementById("stream");
+      const btnStart = document.getElementById("start");
+      const btnSettle = document.getElementById("settle");
+      const btnReset = document.getElementById("reset");
+      const btnTheme = document.getElementById("theme");
+      const btnCopy = document.getElementById("copy-contract");
+      const elContractId = document.getElementById("contract-id");
+
+      function fmt(val) {
+        return val.toFixed(7) + " XLM";
+      }
+
+      function render() {
+        const cost = tokens * PRICE_PER_TOKEN;
+        const refund = Math.max(0, DEPOSIT - cost);
+        const pct = Math.min(100, (tokens / MAX_DEMO_TOKENS) * 100);
+
+        elTokens.textContent = tokens.toLocaleString("en-US");
+        elCost.textContent = fmt(cost);
+        elEarned.textContent = fmt(cost);
+        elRefundable.textContent = fmt(refund);
+        elFill.style.width = pct.toFixed(1) + "%";
+        elPct.textContent = pct.toFixed(0) + "% (" + tokens.toLocaleString("en-US") + " / 1,000 tokens)";
+      }
+
+      function stopTimer() {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      }
+
+      function setBadge(label, cls) {
+        elState.textContent = label;
+        elState.className = "state-badge" + (cls ? " " + cls : "");
+      }
+
+      btnStart.addEventListener("click", function () {
+        if (timer || settled) return;
+        if (tokens === 0) elStream.textContent = "";
+        setBadge("streaming", "streaming");
+        btnStart.disabled = true;
+        btnSettle.disabled = false;
+
+        timer = setInterval(function () {
+          tokens = Math.min(MAX_DEMO_TOKENS, tokens + 25);
+          const chunk = [];
+          for (let i = 0; i < 3; i++) {
+            chunk.push(SAMPLE_WORDS[wordIdx % SAMPLE_WORDS.length]);
+            wordIdx++;
+          }
+          elStream.textContent += (elStream.textContent ? " " : "") + chunk.join(" ");
+          elStream.scrollTop = elStream.scrollHeight;
+          render();
+
+          if (tokens >= MAX_DEMO_TOKENS) {
+            stopTimer();
+            setBadge("ready to settle", "streaming");
+          }
+        }, 120);
+      });
+
+      btnSettle.addEventListener("click", function () {
+        if (settled) return;
+        stopTimer();
+        settled = true;
+        const cost = tokens * PRICE_PER_TOKEN;
+        const refund = Math.max(0, DEPOSIT - cost);
+        setBadge("channel settled", "settled");
+        btnStart.disabled = true;
+        btnSettle.disabled = true;
+        elStream.textContent += `
+
+[SETTLED] Paid provider: ${fmt(cost)} | Refunded payer: ${fmt(refund)}`;
+        elStream.scrollTop = elStream.scrollHeight;
+      });
+
+      btnReset.addEventListener("click", function () {
+        stopTimer();
+        tokens = 0;
+        wordIdx = 0;
+        settled = false;
+        setBadge("channel open", "");
+        btnStart.disabled = false;
+        btnSettle.disabled = true;
+        elStream.textContent = 'Press "Start stream". Tokens will stream and the balance will tick down per token, exactly as the contract meters them.';
+        render();
+      });
+
+      // Theme persistence
+      const saved = localStorage.getItem("tokenstream-theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.setAttribute("data-theme", saved);
+        btnTheme.textContent = saved === "dark" ? "☾" : "☀";
+      }
+
+      btnTheme.addEventListener("click", function () {
+        const cur = document.documentElement.getAttribute("data-theme") || "dark";
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("tokenstream-theme", next);
+        btnTheme.textContent = next === "dark" ? "☾" : "☀";
+      });
+
+      // Copy ID
+      btnCopy.addEventListener("click", function () {
+        const text = elContractId.textContent.trim();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            btnCopy.textContent = "Copied!";
+            setTimeout(function () { btnCopy.textContent = "Copy ID"; }, 1600);
+          });
+        }
+      });
+
+      render();
+    })();
+  </script>
 </body>
 </html>
